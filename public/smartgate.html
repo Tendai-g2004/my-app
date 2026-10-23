@@ -1,0 +1,344 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGate | Vehicle Access Control</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #172033;
+        }
+
+        header {
+            background: #10233f;
+            color: white;
+            padding: 24px 8%;
+        }
+
+        header h1 {
+            margin: 0 0 8px;
+        }
+
+        header p {
+            margin: 0;
+            color: #cbd5e1;
+        }
+
+        main {
+            max-width: 1000px;
+            margin: 32px auto;
+            padding: 0 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 24px;
+            margin-bottom: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px #0f172a0d;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            margin: 16px 0 7px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 16px;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            background: #1769aa;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        #message {
+            margin-top: 16px;
+            white-space: pre-line;
+        }
+
+        .success {
+            color: #15803d;
+        }
+
+        .error {
+            color: #b91c1c;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 550px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f8fafc;
+        }
+
+        .status {
+            color: #15803d;
+            font-weight: bold;
+        #vehicleForm {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+#vehicleForm label {
+    margin: 8px 0 0;
+}
+
+#vehicleForm input,
+#vehicleForm select {
+    display: block;
+    width: 100%;
+}
+
+#vehicleForm button {
+    justify-self: start;
+}
+
+@media (min-width: 700px) {
+    #vehicleForm {
+        grid-template-columns: 1fr 1fr;
+        column-gap: 24px;
+    }
+
+    #vehicleForm h2,
+    #vehicleForm p,
+    #vehicleForm button {
+        grid-column: 1 / -1;
+    }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>SmartGate</h1>
+        <p>AI Vehicle Access Control System</p>
+    </header>
+
+    <main>
+        <section class="panel">
+            <h2>Register a Vehicle</h2>
+            <p>Enter the vehicle details below.</p>
+
+            <form id="vehicleForm">
+                <label for="plate_number">Registration Number</label>
+                <input
+                    id="plate_number"
+                    name="plate_number"
+                    placeholder="e.g. ABC 123"
+                    maxlength="255"
+                    required
+                >
+
+                <label for="owner_name">Owner's Full Name</label>
+                <input
+                    id="owner_name"
+                    name="owner_name"
+                    placeholder="Enter owner's name"
+                    maxlength="255"
+                    required
+                >
+
+                <label for="vehicle_type">Vehicle Type</label>
+                <select id="vehicle_type" name="vehicle_type">
+                    <option value="">Select vehicle type</option>
+                    <option value="sedan">Sedan</option>
+                    <option value="hatchback">Hatchback</option>
+                    <option value="suv">SUV</option>
+                    <option value="pickup">Pickup</option>
+                    <option value="truck">Truck</option>
+                    <option value="bus">Bus</option>
+                    <option value="motorcycle">Motorcycle</option>
+                    <option value="other">Other</option>
+                </select>
+
+                <button id="submitButton" type="submit">
+                    Register Vehicle
+                </button>
+
+                <p id="message" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Registered Vehicles</h2>
+            <p>Vehicles currently recorded in SmartGate.</p>
+
+            <button id="refreshButton" type="button">
+                Refresh Vehicles
+            </button>
+
+            <p id="listMessage" role="status"></p>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Registration</th>
+                            <th>Owner</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vehicleList"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById('vehicleForm');
+        const message = document.getElementById('message');
+        const submitButton = document.getElementById('submitButton');
+        const vehicleList = document.getElementById('vehicleList');
+        const listMessage = document.getElementById('listMessage');
+
+        async function loadVehicles() {
+            listMessage.textContent = 'Loading vehicles...';
+            vehicleList.replaceChildren();
+
+            try {
+                const response = await fetch('/api/vehicles', {
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Could not retrieve vehicles.');
+                }
+
+                const vehicles = await response.json();
+
+                vehicles.forEach(vehicle => {
+                    const row = document.createElement('tr');
+
+                    [
+                        vehicle.plate_number,
+                        vehicle.owner_name,
+                        vehicle.vehicle_type || 'Not specified',
+                        vehicle.status
+                    ].forEach((value, index) => {
+                        const cell = document.createElement('td');
+                        cell.textContent = value;
+
+                        if (index === 3 && value === 'active') {
+                            cell.className = 'status';
+                        }
+
+                        row.appendChild(cell);
+                    });
+
+                    vehicleList.appendChild(row);
+                });
+
+                listMessage.textContent =
+                    vehicles.length + ' vehicle(s) found.';
+            } catch (error) {
+                listMessage.textContent =
+                    'Could not load vehicles. Check that Laravel is running.';
+            }
+        }
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            message.className = '';
+            message.textContent = '';
+            submitButton.disabled = true;
+
+            const vehicle = {
+                plate_number: document.getElementById('plate_number')
+                    .value.trim().toUpperCase(),
+                owner_name: document.getElementById('owner_name')
+                    .value.trim(),
+                vehicle_type: document.getElementById('vehicle_type').value
+            };
+
+            try {
+                const response = await fetch('/api/vehicles', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(vehicle)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    if (response.status === 422 && result.errors) {
+                        const errors = Object.values(result.errors).flat();
+                        throw new Error(errors.join('\n'));
+                    }
+
+                    throw new Error(
+                        result.message || 'Vehicle registration failed.'
+                    );
+                }
+
+                message.className = 'success';
+                message.textContent = result.message;
+
+                form.reset();
+                await loadVehicles();
+
+            } catch (error) {
+                message.className = 'error';
+                message.textContent = error.message;
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+
+        document.getElementById('refreshButton')
+            .addEventListener('click', loadVehicles);
+
+        loadVehicles();
+    </script>
+</body>
+</html>
