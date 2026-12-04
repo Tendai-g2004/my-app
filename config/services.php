@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'plate_recognizer' => [
+        'api_token' => env('PLATE_RECOGNIZER_API_TOKEN'),
+        'api_url' => env('PLATE_RECOGNIZER_URL', 'https://api.platerecognizer.com/v1/plate-reader/'),
+        'confidence_threshold' => env('SMARTGATE_CONFIDENCE_THRESHOLD', 60),
+        'duplicate_cooldown_seconds' => env('SMARTGATE_DUPLICATE_COOLDOWN', 15),
+    ],
+
 ];

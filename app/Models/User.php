@@ -22,6 +22,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'must_change_password',
+        'password_changed_at',
+        'terms_accepted_at',
+        'terms_version',
     ];
 
     /**
@@ -44,6 +48,21 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
+            'password_changed_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Determine whether the user has accepted the current version of Terms and Conditions.
+     */
+    public function hasAcceptedCurrentTerms(?string $currentVersion = null): bool
+    {
+        $version = $currentVersion ?? (string) config('terms.version', '1.0');
+
+        return !is_null($this->terms_accepted_at)
+            && !empty($this->terms_version)
+            && $this->terms_version === $version;
     }
 }
